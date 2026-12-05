@@ -1,9 +1,10 @@
-"""File handling: simpan dan muat data hewan dari file teks."""
+"""Modul file handling untuk menyimpan dan memuat data hewan dari file teks."""
 import os
 
 from .model import Hewan
+from .berkas import tulis_aman
 
-# File data disimpan di folder utama project
+# Lokasi default file penyimpanan di direktori utama project
 NAMA_FILE = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     "data_hewan.txt",
@@ -11,24 +12,31 @@ NAMA_FILE = os.path.join(
 
 
 def simpan_semua(daftar, nama_file=NAMA_FILE):
-    """Tulis seluruh data ke file (mode 'w' = timpa isi lama)."""
-    with open(nama_file, "w", encoding="utf-8") as file:
-        for hewan in daftar:
-            file.write(hewan.ke_baris() + "\n")
+    """Menulis seluruh daftar objek Hewan ke file teks menggunakan mode 'w'."""
+    tulis_aman(nama_file, "".join(hewan.ke_baris() + "\n" for hewan in daftar))
 
 
 def muat_semua(nama_file=NAMA_FILE):
-    """Baca data dari file (mode 'r'). Return None jika file belum ada."""
+    """Membaca data hewan dari file teks menggunakan mode 'r' dengan penanganan error."""
     daftar = []
+    ids = set()
     try:
-        with open(nama_file, "r", encoding="utf-8") as file:
+        with open(nama_file, "r") as file:
             for baris in file:
                 if not baris.strip():
                     continue
                 try:
-                    daftar.append(Hewan.dari_baris(baris))
+                    hewan = Hewan.dari_baris(baris)
+                    angka = int(hewan.id[1:])
+                    if angka in ids:
+                        raise ValueError("ID duplikat")
+                    ids.add(angka)
+                    daftar.append(hewan)
                 except ValueError:
-                    print("[PERINGATAN] Baris dilewati:", baris.strip())
+                    print("[PERINGATAN] Baris korup dilewati:", baris.strip())
     except FileNotFoundError:
         return None
+    except (UnicodeDecodeError, OSError) as error:
+        print("[PERINGATAN] Gagal membaca file data:", error)
+        raise ValueError("File hewan gagal dibaca; data tidak ditimpa.") from error
     return daftar

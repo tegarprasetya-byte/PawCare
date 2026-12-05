@@ -1,23 +1,27 @@
-"""Logika utama: validasi, searching, sorting, rekursi, dan class Katalog."""
+"""Logika bisnis PawCare: validasi, searching, sorting Merge Sort, rekursi, *args, dan class Katalog."""
 from .model import (Hewan, JENIS_HEWAN, KELAMIN_HEWAN, STATUS_HEWAN,
                     USIA_MIN, USIA_MAX, PEMISAH)
 from .penyimpanan import NAMA_FILE, muat_semua, simpan_semua
 
 
 def nomor_id(id_hewan):
-    """'A003' -> 3"""
-    return int(id_hewan[1:])
+    """Mengambil nilai angka dari format ID seperti 'A003' menjadi 3, atau None jika tidak valid."""
+    teks = str(id_hewan).strip().upper()
+    if len(teks) < 2 or teks[0] != "A" or not teks[1:].isdigit():
+        return None
+    return int(teks[1:])
 
 
-# Lambda sebagai kunci pengurutan
+# Dictionary lambda sebagai pemetaan kunci pengurutan dinamis
 KUNCI_URUT = {
-    "ID": lambda h: nomor_id(h.id),
+    "ID": lambda h: nomor_id(h.id) or 0,
     "Nama": lambda h: h.nama.lower(),
     "Usia": lambda h: h.usia,
 }
 
 
 def buat_data_dummy():
+    """Menghasilkan daftar data awal saat file penyimpanan belum tersedia."""
     return [
         Hewan("A001", "Mochi", "Kucing", 2, "Betina", "Sehat",
               "Kucing manis, jinak, suka bermain bola", "Tersedia"),
@@ -36,20 +40,25 @@ def buat_data_dummy():
 
 # ================= VALIDASI =================
 def bersihkan_teks(teks):
-    return str(teks).strip().replace(PEMISAH, "/")
+    """Menghapus spasi berlebih dan mengganti karakter pemisah agar format file aman."""
+    return " ".join(str(teks).splitlines()).strip().replace(PEMISAH, "/")
 
 
 def validasi(nama, jenis, usia, kelamin, kesehatan, deskripsi,
              status="Tersedia"):
-    """Periksa input. Jika salah -> raise ValueError. Jika benar -> dict bersih."""
+    """Memvalidasi seluruh field input hewan dan mengembalikan dictionary bersih."""
     nama = bersihkan_teks(nama)
     kesehatan = bersihkan_teks(kesehatan)
     deskripsi = bersihkan_teks(deskripsi)
 
     if not nama:
         raise ValueError("Nama tidak boleh kosong.")
+    if not any(huruf.isalpha() for huruf in nama):
+        raise ValueError("Nama harus mengandung setidaknya satu huruf.") 
     if not kesehatan:
         raise ValueError("Kondisi kesehatan tidak boleh kosong.")
+    if not any(huruf.isalpha() for huruf in kesehatan):
+        raise ValueError("Kondisi Kesahatan harus mengandung setidaknya satu huruf.") 
     if not deskripsi:
         raise ValueError("Deskripsi tidak boleh kosong.")
     if jenis not in JENIS_HEWAN:
@@ -71,24 +80,30 @@ def validasi(nama, jenis, usia, kelamin, kesehatan, deskripsi,
 
 # ================= SEARCHING =================
 def linear_search_nama(daftar, kata):
-    """Linear Search: cek satu per satu, kumpulkan yang namanya cocok."""
+    """Melakukan Linear Search untuk mencari hewan yang namanya memuat kata kunci."""
+    kata_kecil = kata.strip().lower()
     hasil = []
     for hewan in daftar:
-        if kata.lower() in hewan.nama.lower():
+        if kata_kecil in hewan.nama.lower():
             hasil.append(hewan)
     return hasil
 
 
 def binary_search_id(daftar, id_cari):
-    """Binary Search berdasarkan ID. Data harus terurut menurut ID."""
+    """Melakukan Binary Search berdasarkan ID pada list yang sudah terurut menurut ID."""
     target = nomor_id(id_cari)
+    if target is None:
+        return -1
+
     awal, akhir = 0, len(daftar) - 1
     while awal <= akhir:
         tengah = (awal + akhir) // 2
         nilai = nomor_id(daftar[tengah].id)
+        if nilai is None:
+            return -1
         if nilai == target:
             return tengah
-        elif nilai < target:
+        if nilai < target:
             awal = tengah + 1
         else:
             akhir = tengah - 1
@@ -96,83 +111,137 @@ def binary_search_id(daftar, id_cari):
 
 
 # ================= SORTING =================
-def insertion_sort(daftar, kunci, menurun=False):
-    """Insertion Sort. Mengembalikan list baru, list asli tidak berubah."""
-    hasil = list(daftar)
-    for i in range(1, len(hasil)):
-        sisip = hasil[i]
-        j = i - 1
-        while j >= 0 and kunci(hasil[j]) > kunci(sisip):
-            hasil[j + 1] = hasil[j]
-            j -= 1
-        hasil[j + 1] = sisip
-    if menurun:
-        hasil.reverse()
+def merge_sort(daftar, kunci, menurun=False):
+    """Mengurutkan daftar dengan Merge Sort O(n log n) dan key caching tanpa mengubah list asli."""
+    if len(daftar) <= 1:
+        return list(daftar)
+
+    # Prekomputasi kunci satu kali per elemen agar lambda tidak dipanggil berulang
+    pasangan = [(kunci(item), item) for item in daftar]
+    terurut = _pecah_dan_gabung(pasangan, menurun)
+    return [item for _, item in terurut]
+
+
+def _pecah_dan_gabung(pasangan, menurun):
+    """Memecah list menjadi dua bagian secara rekursif lalu menggabungkannya terurut."""
+    if len(pasangan) <= 1:
+        return pasangan
+    tengah = len(pasangan) // 2
+    kiri = _pecah_dan_gabung(pasangan[:tengah], menurun)
+    kanan = _pecah_dan_gabung(pasangan[tengah:], menurun)
+    return _gabung(kiri, kanan, menurun)
+
+
+def _gabung(kiri, kanan, menurun):
+    """Menggabungkan dua sub-list terurut secara stabil sesuai arah pengurutan."""
+    hasil = []
+    i = j = 0
+    while i < len(kiri) and j < len(kanan):
+        if menurun:
+            ambil_kiri = kiri[i][0] >= kanan[j][0]
+        else:
+            ambil_kiri = kiri[i][0] <= kanan[j][0]
+        if ambil_kiri:
+            hasil.append(kiri[i])
+            i += 1
+        else:
+            hasil.append(kanan[j])
+            j += 1
+    hasil.extend(kiri[i:])
+    hasil.extend(kanan[j:])
     return hasil
 
 
-# ================= REKURSI =================
+# ================= REKURSI & AGREGAT (*args) =================
 def hitung_status(daftar, status, indeks=0):
-    """Hitung jumlah hewan dengan status tertentu secara rekursif."""
-    if indeks >= len(daftar):  # base case
+    """Menghitung jumlah hewan dengan status tertentu secara rekursif."""
+    if indeks >= len(daftar):
         return 0
     cocok = 1 if daftar[indeks].status == status else 0
-    return cocok + hitung_status(daftar, status, indeks + 1)  # recursive case
+    return cocok + hitung_status(daftar, status, indeks + 1)
+
+
+def hitung_multi_status(daftar, *status_dicari):
+    """Menghitung agregat jumlah hewan untuk satu atau banyak status menggunakan *args."""
+    if not status_dicari:
+        return len(daftar)
+    target = set(status_dicari)
+    return sum(1 for hewan in daftar if hewan.status in target)
 
 
 # ================= KATALOG =================
 class Katalog:
+    """Mengelola koleksi data hewan, sinkronisasi file, filter, pencarian, dan pengurutan."""
+
     def __init__(self, nama_file=NAMA_FILE):
+        """Memuat data dari file atau membuat data dummy jika file belum ada."""
         self.nama_file = nama_file
         data = muat_semua(nama_file)
-        if data is None:  # file belum ada -> pakai dummy data
+        if data is None:
             data = buat_data_dummy()
             simpan_semua(data, nama_file)
-        self.data = data  # selalu terurut menurut ID
+        # Selalu urutkan menurut ID saat dimuat agar binary_search_id tetap akurat
+        self.data = merge_sort(data, KUNCI_URUT["ID"])
 
     def simpan(self):
+        """Menyimpan kondisi data terbaru ke file teks."""
         simpan_semua(self.data, self.nama_file)
 
     def id_baru(self):
+        """Menghasilkan ID unik berikutnya secara berurutan dengan format A001."""
         terbesar = 0
         for hewan in self.data:
-            terbesar = max(terbesar, nomor_id(hewan.id))
+            angka = nomor_id(hewan.id)
+            if angka is not None:
+                terbesar = max(terbesar, angka)
         return f"A{terbesar + 1:03d}"
 
     def cari_id(self, id_hewan):
+        """Mencari satu objek Hewan berdasarkan ID memakai binary_search_id."""
         indeks = binary_search_id(self.data, id_hewan)
         return self.data[indeks] if indeks != -1 else None
 
     def tambah(self, **data):
+        """Memvalidasi keyword argument **data, menambah hewan baru, lalu menyimpan ke file."""
         bersih = validasi(**data)
         hewan = Hewan(self.id_baru(), **bersih)
-        self.data.append(hewan)
-        self.simpan()
+        hasil = self.data + [hewan]
+        simpan_semua(hasil, self.nama_file)
+        self.data = hasil
         return hewan
 
     def ubah(self, id_hewan, **data):
+        """Memperbarui atribut hewan berdasarkan ID menggunakan **data lalu menyimpan ke file."""
         hewan = self.cari_id(id_hewan)
         if hewan is None:
             raise ValueError("Hewan tidak ditemukan.")
         bersih = validasi(**data)
-        for atribut, nilai in bersih.items():
-            setattr(hewan, atribut, nilai)
-        self.simpan()
+        baru = Hewan(hewan.id, **bersih)
+        hasil = [baru if h is hewan else h for h in self.data]
+        simpan_semua(hasil, self.nama_file)
+        self.data = hasil
 
     def hapus(self, id_hewan):
+        """Menghapus hewan berdasarkan ID lalu menyimpan perubahan ke file."""
         hewan = self.cari_id(id_hewan)
         if hewan is None:
             raise ValueError("Hewan tidak ditemukan.")
-        self.data.remove(hewan)
-        self.simpan()
+        hasil = [h for h in self.data if h is not hewan]
+        simpan_semua(hasil, self.nama_file)
+        self.data = hasil
 
     def daftar_tampil(self, kata="", jenis="Semua", status="Semua",
                       urut="ID", menurun=False):
+        """Memfilter berdasarkan pencarian Nama/ID, jenis, dan status, lalu mengurutkannya."""
         hasil = self.data
         if kata:
-            hasil = linear_search_nama(hasil, kata)
+            if nomor_id(kata) is not None:
+                hewan = self.cari_id(kata)
+                hasil = [hewan] if hewan is not None else []
+            else:
+                hasil = linear_search_nama(hasil, kata)
         if jenis != "Semua":
             hasil = [h for h in hasil if h.jenis == jenis]
         if status != "Semua":
             hasil = [h for h in hasil if h.status == status]
-        return insertion_sort(hasil, KUNCI_URUT[urut], menurun)
+        return merge_sort(hasil, KUNCI_URUT[urut], menurun)
