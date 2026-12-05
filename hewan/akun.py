@@ -218,26 +218,19 @@ class LayananAkun:
         username = username.strip().lower()
 
         for a in self.data:
-
             if a["username"] == username:
-
                 if a["password"] == password:
-
                     if role is not None and a["role"] != role:
                         raise ValueError(
                             "Akun tidak sesuai dengan pilihan login."
                         )
-
                     self.aktif = Akun(
                         a["username"],
                         a["nama"],
                         a["role"]
                     )
-
                     return self.aktif
-
                 break
-
         raise ValueError(
             "Username atau password salah."
         )

@@ -4,3 +4,4 @@ A004|Snowy|Kelinci|1|Jantan|Sehat|Kelinci putih, suka makan wortel|Diproses
 A005|Rocky|Anjing|5|Jantan|Luka ringan di kaki|Anjing setia, butuh perawatan luka ringan|Tersedia
 A006|Oyen|Kucing|4|Jantan|Sehat|Kucing oranye yang ramah|Teradopsi
 A007|Zero|Kucing|2|Jantan|Sehat|Kucing Nakal|Tersedia
+A008|Milo|Kucing|2|Jantan|Sehat|kucing aktif|Tersedia

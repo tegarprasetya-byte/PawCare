@@ -1,2 +1,2 @@
-admin|Administrator|admin|Administrator|admin123
-user|Pengguna|pengguna|user|user123
+admin|Administrator|admin|admin123
+user|Pengguna|pengguna|user1234
