@@ -1,22 +1,16 @@
-"""Autentikasi lokal PawCare dengan password hash dan dua peran."""
+"""Autentikasi lokal PawCare dengan dua peran pengguna."""
 
-import hashlib
-import hmac
-import secrets
 import re
 
 from dataclasses import dataclass
 from .berkas import baca_data, simpan_data
 
 
-ITERASI = 600_000
-
 KOLOM_AKUN = (
     "username",
     "nama",
     "role",
-    "salt",
-    "hash"
+    "password"
 )
 
 
@@ -30,18 +24,15 @@ class Akun:
 
 
 class LayananAkun:
-    """Mengelola akun, registrasi dan login."""
+    """Mengelola akun, registrasi, login dan hak akses."""
 
     def __init__(self, nama_file):
-        """Memuat data akun dari file teks."""
+        """Memuat dan memvalidasi data akun dari file teks."""
 
         self.nama_file = nama_file
-        self.data = baca_data(
-            nama_file,
-            KOLOM_AKUN
-        )
-
+        self.data = baca_data(nama_file, KOLOM_AKUN)
         self.aktif = None
+
         nama_terpakai = set()
 
         for item in self.data:
@@ -66,13 +57,9 @@ class LayananAkun:
                         "pengguna"
                     )
 
-                    and len(
-                        bytes.fromhex(item["salt"])
-                    ) == 16
+                    and isinstance(item["password"], str)
 
-                    and len(
-                        bytes.fromhex(item["hash"])
-                    ) == 32
+                    and 8 <= len(item["password"]) <= 128
                 )
 
             except (KeyError, TypeError, ValueError):
@@ -96,20 +83,9 @@ class LayananAkun:
 
     @property
     def perlu_admin(self):
-        """Memeriksa apakah akun belum tersedia."""
+        """Memeriksa apakah data akun masih kosong."""
 
         return not self.data
-
-    @staticmethod
-    def _hash(password, salt):
-        """Menghasilkan hash password."""
-
-        return hashlib.pbkdf2_hmac(
-            "sha256",
-            password.encode(),
-            salt,
-            ITERASI
-        ).hex()
 
     def _buat(self, username, nama, password, role):
         """Memvalidasi dan menyimpan akun baru."""
@@ -135,6 +111,11 @@ class LayananAkun:
                 "Password harus 8-128 karakter."
             )
 
+        if role not in ("admin", "pengguna"):
+            raise ValueError(
+                "Role akun tidak valid."
+            )
+
         if any(
             a["username"] == username
             for a in self.data
@@ -143,14 +124,11 @@ class LayananAkun:
                 "Username sudah digunakan."
             )
 
-        salt = secrets.token_bytes(16)
-
         baru = {
             "username": username,
             "nama": nama,
             "role": role,
-            "salt": salt.hex(),
-            "hash": self._hash(password, salt)
+            "password": password
         }
 
         hasil = self.data + [baru]
@@ -178,7 +156,6 @@ class LayananAkun:
                 "admin123",
                 "admin"
             ),
-
             (
                 "user",
                 "Pengguna",
@@ -189,14 +166,11 @@ class LayananAkun:
 
         for username, nama, password, role in akun_dummy:
 
-            salt = secrets.token_bytes(16)
-
             hasil.append({
                 "username": username,
                 "nama": nama,
                 "role": role,
-                "salt": salt.hex(),
-                "hash": self._hash(password, salt)
+                "password": password
             })
 
         simpan_data(
@@ -208,7 +182,7 @@ class LayananAkun:
         self.data = hasil
 
     def setup_admin(self, username, nama, password):
-        """Membuat akun admin pertama jika belum tersedia."""
+        """Membuat akun admin pertama."""
 
         if not self.perlu_admin:
             raise ValueError(
@@ -223,7 +197,7 @@ class LayananAkun:
         )
 
     def registrasi(self, username, nama, password):
-        """Registrasi akun khusus pengguna."""
+        """Mendaftarkan akun khusus pengguna."""
 
         if self.perlu_admin:
             raise ValueError(
@@ -247,18 +221,11 @@ class LayananAkun:
 
             if a["username"] == username:
 
-                if hmac.compare_digest(
-                    a["hash"],
-                    self._hash(
-                        password,
-                        bytes.fromhex(a["salt"])
-                    )
-                ):
+                if a["password"] == password:
 
                     if role is not None and a["role"] != role:
                         raise ValueError(
-                            "Akun tidak sesuai "
-                            "dengan pilihan login."
+                            "Akun tidak sesuai dengan pilihan login."
                         )
 
                     self.aktif = Akun(
@@ -287,8 +254,7 @@ class LayananAkun:
             role and self.aktif.role != role
         ):
             raise ValueError(
-                "Akses ditolak. "
-                "Login dengan akun yang sesuai."
+                "Akses ditolak. Login dengan akun yang sesuai."
             )
 
         return self.aktif
