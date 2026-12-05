@@ -1,7 +1,7 @@
 """Layanan pengajuan adopsi dan pengelolaan hewan berbasis hak akses."""
-from copy import copy  # Salinan objek untuk menampilkan status turunan.
-from datetime import datetime  # Waktu pengajuan dan perubahan status.
-from dataclasses import dataclass, asdict, replace  # Model dan pembaruan pengajuan.
+from copy import copy  
+from datetime import datetime  
+from dataclasses import dataclass, asdict, replace  
 from .berkas import baca_data, simpan_data
 
 

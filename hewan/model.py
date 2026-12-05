@@ -5,7 +5,7 @@ KELAMIN_HEWAN = ("Jantan", "Betina")
 STATUS_HEWAN = ("Tersedia", "Diproses", "Teradopsi")
 USIA_MIN = 0
 USIA_MAX = 30
-PEMISAH = "|"  # Karakter pemisah antar kolom pada file teks
+PEMISAH = "|"  
 
 
 class Hewan:

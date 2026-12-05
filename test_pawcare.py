@@ -1,8 +1,8 @@
 """Pengujian katalog, validasi, searching, sorting dan file handling."""
 
-import os  # Mengelola lokasi file.
-import tempfile  # Membuat direktori sementara.
-import unittest  # Framework unit testing bawaan Python.
+import os 
+import tempfile  
+import unittest  
 
 from hewan.model import Hewan
 from hewan.layanan import (

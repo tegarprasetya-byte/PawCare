@@ -1,9 +1,9 @@
 """Pengujian autentikasi, hak akses, pengajuan dan persistensi tanpa GUI."""
 
-import tempfile  # Membuat direktori sementara.
-import unittest  # Framework unit testing bawaan Python.
-from pathlib import Path  # Mengelola lokasi file.
-from unittest.mock import patch  # Simulasi kegagalan penyimpanan.
+import tempfile 
+import unittest  
+from pathlib import Path  
+from unittest.mock import patch  
 
 from hewan.akun import LayananAkun
 from hewan.adopsi import LayananAdopsi

@@ -1,8 +1,7 @@
 """Antarmuka pengguna berbasis grafis menggunakan library bawaan tkinter."""
-# Library tkinter menyediakan komponen GUI dasar, ttk untuk widget modern, dan messagebox untuk dialog pop-up
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
-from pathlib import Path  # Lokasi file penyimpanan relatif terhadap proyek.
+from pathlib import Path 
 from .akun import LayananAkun
 from .adopsi import LayananAdopsi, STATUS_PENGAJUAN
 
